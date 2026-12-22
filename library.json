@@ -1,23 +1,23 @@
 {
-    "name": "ghostl",
-    "version": "1.0.1",
-    "description": "Lock-free queue; C++ coroutines; and a nano-sized C++ STL adapter for MCUs like ESP8266/ESP32.",
-    "keywords": [
-        "lock-free", "coroutine", "stl"
-    ],
-    "repository":
+  "name": "ghostl",
+  "version": "2.0.0",
+  "keywords": "queue, circular_queue, ringbuffer, atomic, lockfree, esp32",
+  "description": "Lightweight lock-free C++ template utilities for ESP32.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com"
+  },
+  "authors": [
     {
-        "type": "git",
-        "url": "https://github.com/dok-net/ghostl.git"
-    },
-    "authors": [
-        {
-            "name": "Dirk Kaar"
-        }
-    ],
-    "license": "LGPL-2.1+",
-    "frameworks": "arduino",
-    "platforms": [
-        "espressif8266", "espressif32"
-    ]
+      "name": "Dirk Kaar",
+      "email": "dok@dok-net.net",
+      "maintainer": true
+    }
+  ],
+  "license": "LGPL-2.1-or-later",
+  "homepage": "https://github.com",
+  "frameworks": "arduino",
+  "platforms": [
+    "espressif32"
+  ]
 }

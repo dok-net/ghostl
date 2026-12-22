@@ -1,8 +1,8 @@
 #pragma once
 /*
 ghostl.h - Implementation of a bare-bones, mostly no-op, C++ STL shell
-           that allows building some Arduino ESP8266/ESP32
-           libraries on Aruduino AVR.
+           that allows building some Arduino ESP32
+           libraries on Arduino AVR.
 Copyright (c) 2019 Dirk O. Kaar. All rights reserved.
 
 This library is free software; you can redistribute it and/or
@@ -23,15 +23,18 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __ghostl_h
 #define __ghostl_h
 
-#if defined(ARDUINO_ARCH_SAMD)
+#if defined(ARDUINO_ARCH_SAMD) || defined(ESP32)
 #include <atomic>
+#include <memory>
 #endif
+
+#if !defined(ESP32)
 
 using size_t = decltype(sizeof(char));
 
 namespace std
 {
-#if !defined(ARDUINO_ARCH_SAMD) && !defined(ESP8266)
+#if !defined(ARDUINO_ARCH_SAMD)
     typedef enum memory_order {
         memory_order_relaxed,
         memory_order_acquire,
@@ -77,7 +80,6 @@ namespace std
     template< typename T > T&& move(T& t) noexcept { return static_cast<T&&>(t); }
 #endif
 
-#ifndef ESP8266
     template< typename T, size_t long N > struct array
     {
         T _M_elems[N];
@@ -115,84 +117,10 @@ namespace std
     template <typename T>
     inline T&& forward(typename identity<T>::type& t) noexcept
     {
-        return static_cast<typename identity<T>::type&&>(t);
+        return static_cast::type&&>(t);
     }
-#endif // ESP8266
-
-#ifdef ESP8266
-#if defined (__cplusplus)
-    extern "C" {
-#endif
-        bool __atomic_compare_exchange_4(uint32_t* ptr, uint32_t* expected, uint32_t desired,
-            bool weak, int success_memorder, int failure_memorder)
-        {
-            (void)weak;
-            (void)success_memorder;
-            (void)failure_memorder;
-            noInterrupts();
-            const bool equal = *ptr == *expected;
-            if (equal) *ptr = desired;
-            else *expected = *ptr;
-            interrupts();
-            return equal;
-        }
-
-        bool __atomic_compare_exchange_1(uint8_t* ptr, uint8_t* expected, uint8_t desired,
-            bool weak, int success_memorder, int failure_memorder)
-        {
-            (void)weak;
-            (void)success_memorder;
-            (void)failure_memorder;
-            noInterrupts();
-            const bool equal = *ptr == *expected;
-            if (equal) *ptr = desired;
-            else *expected = *ptr;
-            interrupts();
-            return equal;
-        }
-
-        uint32_t __atomic_exchange_4(uint32_t* ptr, uint32_t value, int memorder)
-        {
-            (void)memorder;
-            noInterrupts();
-            uint32_t orig = *ptr;
-            *ptr = value;
-            interrupts();
-            return orig;
-        }
-
-        uint8_t __atomic_exchange_1(uint8_t* ptr, uint8_t value, int memorder)
-        {
-            (void)memorder;
-            noInterrupts();
-            uint8_t orig = *ptr;
-            *ptr = value;
-            interrupts();
-            return orig;
-        }
-
-        uint32_t __atomic_fetch_add_4(uint32_t* ptr, uint32_t value, int memorder)
-        {
-            (void)memorder;
-            noInterrupts();
-            uint32_t orig = *ptr;
-            *ptr += value;
-            interrupts();
-            return orig;
-        }
-
-        uint32_t __atomic_fetch_sub_4(uint32_t* ptr, uint32_t value, int memorder)
-        {
-            (void)memorder;
-            noInterrupts();
-            uint32_t orig = *ptr;
-            *ptr -= value;
-            interrupts();
-            return orig;
-        }
-#if defined (__cplusplus)
-    } // extern "C"
-#endif
-#endif // ESP8266
 }
+
+#endif // !defined(ESP32)
+
 #endif // __ghostl_h
