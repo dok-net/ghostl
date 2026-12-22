@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <Arduino.h>
 #endif
 
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
 #include <atomic>
 #include <memory>
 #include <algorithm>
@@ -35,7 +35,7 @@ using std::min;
 #include "ghostl.h"
 #endif
 
-#if !defined(ESP32) && !defined(ESP8266)
+#if !defined(ESP32)
 #define IRAM_ATTR
 #endif
 
@@ -72,7 +72,7 @@ public:
         m_outPos.store(0);
     }
     circular_queue(circular_queue&& cq) :
-        m_bufSize(cq.m_bufSize), m_buffer(cq.m_buffer), m_inPos(cq.m_inPos.load()), m_outPos(cq.m_outPos.load())
+        m_bufSize(cq.m_bufSize), m_buffer(std::move(cq.m_buffer)), m_inPos(cq.m_inPos.load()), m_outPos(cq.m_outPos.load())
     {}
     ~circular_queue()
     {
@@ -82,9 +82,10 @@ public:
     circular_queue& operator=(circular_queue&& cq)
     {
         m_bufSize = cq.m_bufSize;
-        m_buffer = cq.m_buffer;
+        m_buffer = std::move(cq.m_buffer);
         m_inPos.store(cq.m_inPos.load());
         m_outPos.store(cq.m_outPos.load());
+        return *this;
     }
     circular_queue& operator=(const circular_queue&) = delete;
 
@@ -201,8 +202,7 @@ public:
         T v(val);
         return push(std::move(v));
     }
-
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
     /*!
         @brief  Push copies of multiple elements from a buffer into the queue,
                 in order, beginning at buffer's head.
@@ -219,7 +219,7 @@ public:
     */
     T pop();
 
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
     /*!
         @brief  Pop multiple elements in ordered sequence from the queue to a buffer.
                 If buffer is nullptr, simply discards up to size elements from the queue.
@@ -233,7 +233,7 @@ public:
         @brief  Iterate over and remove each available element from queue,
                 calling back fun with an rvalue reference of every single element.
     */
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
     void for_each(const Delegate<void(T&&), ForEachArg>& fun);
 #else
     void for_each(Delegate<void(T&&), ForEachArg> fun);
@@ -245,7 +245,7 @@ public:
                 Requeuing is dependent on the return boolean of the callback function. If it
                 returns true, the requeue occurs.
     */
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
     bool for_each_rev_requeue(const Delegate<bool(T&), ForEachArg>& fun);
 #else
     bool for_each_rev_requeue(Delegate<bool(T&), ForEachArg> fun);
@@ -253,7 +253,7 @@ public:
 
 protected:
     size_t m_bufSize;
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
     std::unique_ptr<T[]> m_buffer;
 #else
     std::unique_ptr<T> m_buffer;
@@ -268,15 +268,15 @@ bool circular_queue<T, ForEachArg>::capacity(const size_t cap)
     if (cap + 1 == m_bufSize) return true;
     else if (available() > cap) return false;
     std::unique_ptr<T[] > buffer(new T[cap + 1]);
-    const auto available = pop_n(buffer, cap);
-    m_buffer.reset(buffer);
+    const auto available = pop_n(buffer.get(), cap);
+    m_buffer = std::move(buffer);
     m_bufSize = cap + 1;
     m_inPos.store(available, std::memory_order_relaxed);
     m_outPos.store(0, std::memory_order_relaxed);
     return true;
 }
 
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
 template< typename T, typename ForEachArg >
 size_t circular_queue<T, ForEachArg>::push_n(const T* buffer, size_t size)
 {
@@ -315,7 +315,7 @@ T circular_queue<T, ForEachArg>::pop()
     return val;
 }
 
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
 template< typename T, typename ForEachArg >
 size_t circular_queue<T, ForEachArg>::pop_n(T* buffer, size_t size) {
     size_t avail = size = min(size, available());
@@ -337,7 +337,7 @@ size_t circular_queue<T, ForEachArg>::pop_n(T* buffer, size_t size) {
 #endif
 
 template< typename T, typename ForEachArg >
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
 void circular_queue<T, ForEachArg>::for_each(const Delegate<void(T&&), ForEachArg>& fun)
 #else
 void circular_queue<T, ForEachArg>::for_each(Delegate<void(T&&), ForEachArg> fun)
@@ -355,7 +355,7 @@ void circular_queue<T, ForEachArg>::for_each(Delegate<void(T&&), ForEachArg> fun
 }
 
 template< typename T, typename ForEachArg >
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(ESP32) || !defined(ARDUINO)
 bool circular_queue<T, ForEachArg>::for_each_rev_requeue(const Delegate<bool(T&), ForEachArg>& fun)
 #else
 bool circular_queue<T, ForEachArg>::for_each_rev_requeue(Delegate<bool(T&), ForEachArg> fun)
