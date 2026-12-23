@@ -45,7 +45,8 @@ namespace {
 // * Run the function only once next turn.
 // * A scheduled function can itself schedule a function.
 
-bool schedule_function (const std::function<void(void)>& fn);
+bool schedule_function(std::function<void(void)>&& fn);
+bool schedule_function(const std::function<void(void)>& fn);
 
 // Recurrent scheduled function:
 //
@@ -63,6 +64,8 @@ bool schedule_function (const std::function<void(void)>& fn);
 // * If alarm is used, anytime during scheduling when it returns true,
 //   any remaining delay from repeat_us is disregarded, and fn is executed.
 
+bool schedule_recurrent_function_us(std::function<bool(void)>&& fn,
+    decltype(micros()) repeat_us, std::function<bool(void)>&& alarm = nullptr);
 bool schedule_recurrent_function_us(const std::function<bool(void)>& fn,
     decltype(micros()) repeat_us, const std::function<bool(void)>& alarm = nullptr);
 
