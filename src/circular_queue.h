@@ -25,17 +25,17 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <Arduino.h>
 #endif
 
-#if defined(ESP32) || !defined(ARDUINO)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 #include <atomic>
 #include <memory>
 #include <algorithm>
 #include "Delegate.h"
 using std::min;
-#else
-#include "ghostl.h"
 #endif
 
-#if !defined(ESP32)
+#ifndef IRAM_ATTR
 #define IRAM_ATTR
 #endif
 
@@ -202,7 +202,7 @@ public:
         T v(val);
         return push(std::move(v));
     }
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     /*!
         @brief  Push copies of multiple elements from a buffer into the queue,
                 in order, beginning at buffer's head.
@@ -219,7 +219,7 @@ public:
     */
     T pop();
 
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     /*!
         @brief  Pop multiple elements in ordered sequence from the queue to a buffer.
                 If buffer is nullptr, simply discards up to size elements from the queue.
@@ -233,7 +233,7 @@ public:
         @brief  Iterate over and remove each available element from queue,
                 calling back fun with an rvalue reference of every single element.
     */
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     void for_each(const Delegate<void(T&&), ForEachArg>& fun);
 #else
     void for_each(Delegate<void(T&&), ForEachArg> fun);
@@ -245,7 +245,7 @@ public:
                 Requeuing is dependent on the return boolean of the callback function. If it
                 returns true, the requeue occurs.
     */
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     bool for_each_rev_requeue(const Delegate<bool(T&), ForEachArg>& fun);
 #else
     bool for_each_rev_requeue(Delegate<bool(T&), ForEachArg> fun);
@@ -253,7 +253,7 @@ public:
 
 protected:
     size_t m_bufSize;
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     std::unique_ptr<T[]> m_buffer;
 #else
     std::unique_ptr<T> m_buffer;
@@ -276,7 +276,7 @@ bool circular_queue<T, ForEachArg>::capacity(const size_t cap)
     return true;
 }
 
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 template< typename T, typename ForEachArg >
 size_t circular_queue<T, ForEachArg>::push_n(const T* buffer, size_t size)
 {
@@ -315,7 +315,7 @@ T circular_queue<T, ForEachArg>::pop()
     return val;
 }
 
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 template< typename T, typename ForEachArg >
 size_t circular_queue<T, ForEachArg>::pop_n(T* buffer, size_t size) {
     size_t avail = size = min(size, available());
@@ -337,7 +337,7 @@ size_t circular_queue<T, ForEachArg>::pop_n(T* buffer, size_t size) {
 #endif
 
 template< typename T, typename ForEachArg >
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 void circular_queue<T, ForEachArg>::for_each(const Delegate<void(T&&), ForEachArg>& fun)
 #else
 void circular_queue<T, ForEachArg>::for_each(Delegate<void(T&&), ForEachArg> fun)
@@ -355,7 +355,7 @@ void circular_queue<T, ForEachArg>::for_each(Delegate<void(T&&), ForEachArg> fun
 }
 
 template< typename T, typename ForEachArg >
-#if defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 bool circular_queue<T, ForEachArg>::for_each_rev_requeue(const Delegate<bool(T&), ForEachArg>& fun)
 #else
 bool circular_queue<T, ForEachArg>::for_each_rev_requeue(Delegate<bool(T&), ForEachArg> fun)
