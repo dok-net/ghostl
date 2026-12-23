@@ -1,7 +1,8 @@
 name: Update Delegate.h
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [ dok-net-patch-1 ]
 
 permissions:
   contents: write
@@ -11,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Replace board checks with GHOSTL_HAS_STD_LIBRARY
+      - name: Update Delegate.h and clean up workflow
         run: |
           sed -i 's/!defined(ARDUINO) || defined(ESP8266) || defined(ESP32)/defined(GHOSTL_HAS_STD_LIBRARY)/g' src/Delegate.h
           sed -i 's/#if defined(ESP8266)/#if defined(ESP32)/g' src/Delegate.h
@@ -19,6 +20,7 @@ jobs:
           sed -i 's/#elif defined(ESP32)/#if defined(ESP32)/g' src/Delegate.h
           sed -i 's/#if defined(GHOSTL_HAS_STD_LIBRARY)/#include "ghostl.h"\n\n#if defined(GHOSTL_HAS_STD_LIBRARY)/' src/Delegate.h
           sed -i '0,/#include "ghostl.h"/! s/#include "ghostl.h"\n\n//' src/Delegate.h
+          git rm -f .github/workflows/update-delegate.yml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
           git commit -am "Use GHOSTL_HAS_STD_LIBRARY in Delegate.h"
