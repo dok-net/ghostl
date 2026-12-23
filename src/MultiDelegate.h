@@ -23,16 +23,22 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define __MULTIDELEGATE_H
 
 #include <iterator>
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
-#include <atomic>
-#else
 #include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
+#include <atomic>
+#include <new>
 #endif
 
-#if defined(ESP8266)
-#include <interrupts.h>
-using esp8266::InterruptLock;
-#elif defined(ARDUINO)
+#if defined(ESP32)
+#include <esp_attr.h>
+#endif
+
+#ifndef IRAM_ATTR
+#define IRAM_ATTR
+#endif
+
+#if defined(ARDUINO)
 class InterruptLock {
 public:
     InterruptLock() {
@@ -200,7 +206,7 @@ namespace delegate
                 // if no unused items, and count not too high, allocate a new one
                 else if (nodeCount < QUEUE_CAPACITY)
                 {
-#if defined(ESP8266) || defined(ESP32)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
                     result = new (std::nothrow) Node_t;
 #else
                     result = new Node_t;
@@ -299,7 +305,7 @@ namespace delegate
 #endif
 
                 Node_t* item = ISQUEUE ? get_node_unsafe() :
-#if defined(ESP8266) || defined(ESP32)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
                     new (std::nothrow) Node_t;
 #else
                     new Node_t;
@@ -318,7 +324,6 @@ namespace delegate
 
                 return &item->mDelegate;
             }
-
             iterator erase(iterator it)
             {
                 if (!it)
@@ -376,7 +381,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return {};
                 fence.store(true);
 #else
@@ -391,7 +396,7 @@ namespace delegate
                         it = erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -416,7 +421,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return {};
                 fence.store(true);
 #else
@@ -431,7 +436,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -472,7 +477,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return;
                 fence.store(true);
 #else
@@ -486,7 +491,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -510,7 +515,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return;
                 fence.store(true);
 #else
@@ -524,7 +529,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -538,26 +543,6 @@ namespace delegate
 
 }
 
-/**
-The MultiDelegate class template can be specialized to either a queue or an event multiplexer.
-It is designed to be used with Delegate, the efficient runtime wrapper for C function ptr and C++ std::function.
-@tparam Delegate specifies the concrete type that MultiDelegate bases the queue or event multiplexer on.
-@tparam ISQUEUE modifies the generated MultiDelegate class in subtle ways. In queue mode (ISQUEUE == true),
-               the value of QUEUE_CAPACITY enforces the maximum number of simultaneous items the queue can contain.
-               This is exploited to minimize the use of new and delete by reusing already allocated items, thus
-               reducing heap fragmentation. In event multiplexer mode (ISQUEUE = false), new and delete are
-               used for allocation of the event handler items.
-               If the result type of the function call operator of Delegate is void, calling a MultiDelegate queue
-               removes each item after calling it; a Multidelegate event multiplexer keeps event handlers until
-               explicitly removed.
-               If the result type of the function call operator of Delegate is non-void, in a MultiDelegate queue
-               the type-conversion to bool of that result determines if the item is immediately removed or kept
-               after each call: if true is returned, the item is removed. A Multidelegate event multiplexer keeps event
-               handlers until they are explicitly removed.
-@tparam QUEUE_CAPACITY is only used if ISQUEUE == true. Then, it sets the maximum capacity that the queue dynamically
-               allocates from the heap. Unused items are not returned to the heap, but are managed by the MultiDelegate
-               instance during its own lifetime for efficiency.
-*/
 template< typename Delegate, bool ISQUEUE = false, size_t QUEUE_CAPACITY = 32>
 class MultiDelegate : public delegate::detail::MultiDelegate<Delegate, typename Delegate::target_type, ISQUEUE, QUEUE_CAPACITY>
 {
