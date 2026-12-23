@@ -22,9 +22,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define __Delegate_h
 
 #if defined(ESP32)
-#if defined(ESP32)
 #include <esp_attr.h>
-#else
+#endif
+
+#ifndef IRAM_ATTR
 #define IRAM_ATTR
 #endif
 
