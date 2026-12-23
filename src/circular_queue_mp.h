@@ -23,11 +23,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "circular_queue.h"
 
-#if defined(ESP8266)
-#include <interrupts.h>
-using esp8266::InterruptLock;
-#endif
-
 /*!
     @brief  Instance class for a multi-producer, single-consumer circular queue / ring buffer (FIFO).
             This implementation is lock-free between producers and consumer for the available(), peek(),
@@ -57,6 +52,7 @@ public:
         circular_queue<T, ForEachArg>::operator=(std::move(cq));
         m_inPos_mp.store(cq.m_inPos_mp.load());
         m_concurrent_mp.store(cq.m_concurrent_mp.load());
+        return *this;
     }
     circular_queue_mp& operator=(const circular_queue_mp&) = delete;
 
@@ -116,7 +112,7 @@ public:
         @return The number of elements actually copied into the queue, counted
                 from the buffer head.
     */
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
     size_t push_n(const T* buffer, size_t size);
 #endif
 
@@ -135,13 +131,12 @@ bool circular_queue_mp<T, ForEachArg>::capacity(const size_t cap)
     m_concurrent_mp.store(0, std::memory_order_relaxed);
     return true;
 }
-
 template< typename T, typename ForEachArg >
 bool IRAM_ATTR circular_queue_mp<T, ForEachArg>::push(T&& val)
 {
     size_t inPos_mp;
     size_t next;
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
     class InterruptLock {
     public:
         InterruptLock() {
@@ -161,7 +156,7 @@ bool IRAM_ATTR circular_queue_mp<T, ForEachArg>::push(T&& val)
         inPos_mp = m_inPos_mp.load(std::memory_order_relaxed);
         next = (inPos_mp + 1) % circular_queue<T, ForEachArg>::m_bufSize;
         if (next == circular_queue<T, ForEachArg>::m_outPos.load(std::memory_order_relaxed)) {
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
             return false;
         }
         m_inPos_mp.store(next, std::memory_order_relaxed);
@@ -191,7 +186,7 @@ bool IRAM_ATTR circular_queue_mp<T, ForEachArg>::push(T&& val)
 
     std::atomic_thread_fence(std::memory_order_release);
 
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
     {
         InterruptLock lock;
         if (1 == m_concurrent_mp.load(std::memory_order_relaxed))
@@ -220,7 +215,7 @@ bool IRAM_ATTR circular_queue_mp<T, ForEachArg>::push(T&& val)
     return true;
 }
 
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 template< typename T, typename ForEachArg >
 size_t circular_queue_mp<T, ForEachArg>::push_n(const T* buffer, size_t size)
 {
@@ -228,7 +223,16 @@ size_t circular_queue_mp<T, ForEachArg>::push_n(const T* buffer, size_t size)
     size_t inPos_mp;
     size_t next;
     size_t blockSize;
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
+    class InterruptLock {
+    public:
+        InterruptLock() {
+            noInterrupts();
+        }
+        ~InterruptLock() {
+            interrupts();
+        }
+    };
     {
         InterruptLock lock;
 #else
@@ -241,7 +245,7 @@ size_t circular_queue_mp<T, ForEachArg>::push_n(const T* buffer, size_t size)
         blockSize = min(size, blockSize);
         if (!blockSize)
         {
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
             return 0;
         }
         next = (inPos_mp + blockSize) % circular_queue<T, ForEachArg>::m_bufSize;
@@ -262,7 +266,7 @@ size_t circular_queue_mp<T, ForEachArg>::push_n(const T* buffer, size_t size)
                 }
             }
             while (!m_concurrent_mp.compare_exchange_weak(concurrent_mp, concurrent_mp - 1));
-            return false;
+            return 0;
         }
         next = (inPos_mp + blockSize) % circular_queue<T, ForEachArg>::m_bufSize;
     }
@@ -278,7 +282,7 @@ size_t circular_queue_mp<T, ForEachArg>::push_n(const T* buffer, size_t size)
 
     std::atomic_thread_fence(std::memory_order_release);
 
-#if !defined(ESP32) && defined(ARDUINO)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
     {
         InterruptLock lock;
         if (1 == m_concurrent_mp.load(std::memory_order_relaxed))

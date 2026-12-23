@@ -21,9 +21,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __Delegate_h
 #define __Delegate_h
 
-#if defined(ESP8266)
-#include <c_types.h>
-#elif defined(ESP32)
+#if defined(ESP32)
+#if defined(ESP32)
 #include <esp_attr.h>
 #else
 #define IRAM_ATTR
@@ -36,7 +35,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define ALWAYS_INLINE_ATTR
 #endif
 
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
 #include <functional>
 #include <cstddef>
 #else
@@ -60,7 +61,9 @@ namespace delegate
     namespace detail
     {
 
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
         template<typename A, typename R, typename... P>
         class DelegatePImpl {
         public:
@@ -585,7 +588,9 @@ namespace delegate
         };
 #endif
 
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
         template<typename R, typename... P>
         class DelegatePImpl<void, R, P...> {
         public:
@@ -897,7 +902,9 @@ namespace delegate
         };
 #endif
 
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
         template<typename A, typename R>
         class DelegateImpl {
         public:
@@ -1420,7 +1427,9 @@ namespace delegate
         };
 #endif
 
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
         template<typename R>
         class DelegateImpl<void, R> {
         public:
@@ -1741,7 +1750,9 @@ namespace delegate
             using FunPtr = target_type*;
             using FunAPtr = R(*)(A, P...);
             using FunVPPtr = R(*)(void*, P...);
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
         public:
@@ -1750,7 +1761,9 @@ namespace delegate
             using detail::DelegatePImpl<A, R, P...>::operator();
 
             operator FunVPPtr() { return detail::DelegatePImpl<A, R, P...>::operator FunVPPtr(); }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegatePImpl<A, R, P...>::operator FunctionType(); }
 #endif
 
@@ -1802,7 +1815,9 @@ namespace delegate
             using FunPtr = target_type*;
             using FunAPtr = R(*)(A*, P...);
             using FunVPPtr = R(*)(void*, P...);
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
         public:
@@ -1820,7 +1835,9 @@ namespace delegate
                     return detail::DelegatePImpl<A*, R, P...>::operator FunVPPtr();
                 }
             }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegatePImpl<A*, R, P...>::operator FunctionType(); }
 #endif
             void* arg() const
@@ -1879,7 +1896,9 @@ namespace delegate
             using target_type = R(P...);
         protected:
             using FunPtr = target_type*;
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
             using FunVPPtr = R(*)(void*, P...);
@@ -1889,7 +1908,9 @@ namespace delegate
             using detail::DelegatePImpl<void, R, P...>::operator();
 
             operator FunVPPtr() const { return detail::DelegatePImpl<void, R, P...>::operator FunVPPtr(); }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegatePImpl<void, R, P...>::operator FunctionType(); }
 #endif
 
@@ -1937,7 +1958,9 @@ namespace delegate
             using FunPtr = target_type*;
             using FunAPtr = R(*)(A);
             using FunVPPtr = R(*)(void*);
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
         public:
@@ -1946,7 +1969,9 @@ namespace delegate
             using detail::DelegateImpl<A, R>::operator();
 
             operator FunVPPtr() { return detail::DelegateImpl<A, R>::operator FunVPPtr(); }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegateImpl<A, R>::operator FunctionType(); }
 #endif
 
@@ -1998,7 +2023,9 @@ namespace delegate
             using FunPtr = target_type*;
             using FunAPtr = R(*)(A*);
             using FunVPPtr = R(*)(void*);
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
         public:
@@ -2016,7 +2043,9 @@ namespace delegate
                     return detail::DelegateImpl<A*, R>::operator FunVPPtr();
                 }
             }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegateImpl<A*, R>::operator FunctionType(); }
 #endif
             void* arg() const
@@ -2075,7 +2104,9 @@ namespace delegate
             using target_type = R();
         protected:
             using FunPtr = target_type*;
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             using FunctionType = std::function<target_type>;
 #endif
             using FunVPPtr = R(*)(void*);
@@ -2085,7 +2116,9 @@ namespace delegate
             using detail::DelegateImpl<void, R>::operator();
 
             operator FunVPPtr() const { return detail::DelegateImpl<void, R>::operator FunVPPtr(); }
-#if !defined(ARDUINO) || defined(ESP8266) || defined(ESP32)
+#include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
             operator FunctionType() { return detail::DelegateImpl<void, R>::operator FunctionType(); }
 #endif
 

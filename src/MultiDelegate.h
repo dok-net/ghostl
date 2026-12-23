@@ -23,16 +23,22 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define __MULTIDELEGATE_H
 
 #include <iterator>
-#if defined(ESP8266) || defined(ESP32) || !defined(ARDUINO)
-#include <atomic>
-#else
 #include "ghostl.h"
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
+#include <atomic>
+#include <new>
 #endif
 
-#if defined(ESP8266)
-#include <interrupts.h>
-using esp8266::InterruptLock;
-#elif defined(ARDUINO)
+#if defined(ESP32)
+#include <esp_attr.h>
+#endif
+
+#ifndef IRAM_ATTR
+#define IRAM_ATTR
+#endif
+
+#if defined(ARDUINO)
 class InterruptLock {
 public:
     InterruptLock() {
@@ -200,7 +206,7 @@ namespace delegate
                 // if no unused items, and count not too high, allocate a new one
                 else if (nodeCount < QUEUE_CAPACITY)
                 {
-#if defined(ESP8266) || defined(ESP32)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
                     result = new (std::nothrow) Node_t;
 #else
                     result = new Node_t;
@@ -299,7 +305,7 @@ namespace delegate
 #endif
 
                 Node_t* item = ISQUEUE ? get_node_unsafe() :
-#if defined(ESP8266) || defined(ESP32)
+#if defined(GHOSTL_HAS_STD_LIBRARY)
                     new (std::nothrow) Node_t;
 #else
                     new Node_t;
@@ -376,7 +382,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return {};
                 fence.store(true);
 #else
@@ -391,7 +397,7 @@ namespace delegate
                         it = erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -416,7 +422,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return {};
                 fence.store(true);
 #else
@@ -431,7 +437,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -472,7 +478,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return;
                 fence.store(true);
 #else
@@ -486,7 +492,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif
@@ -510,7 +516,7 @@ namespace delegate
 
                 static std::atomic<bool> fence(false);
                 // prevent recursive calls
-#if defined(ARDUINO) && !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_LIBRARY)
                 if (fence.load()) return;
                 fence.store(true);
 #else
@@ -524,7 +530,7 @@ namespace delegate
                         it = this->erase(it);
                     else
                         ++it;
-#if defined(ESP8266) || defined(ESP32)
+#if defined(ESP32)
                     // running callbacks might last too long for watchdog etc.
                     optimistic_yield(10000);
 #endif

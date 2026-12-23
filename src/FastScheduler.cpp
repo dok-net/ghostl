@@ -16,8 +16,6 @@
  Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
-#ifndef ESP8266 // This is not suitable for ESP8266 MCUs
-
 #include "FastScheduler.h"
 #include <atomic>
 #include <cassert>
@@ -131,7 +129,7 @@ bool run_function(scheduled_fn_t& func)
 {
     if (micros() - yieldIntvl_us > 10000)
     {
-#ifdef ESP32
+#ifdef ARDUINO
         yield();
 #endif
         yieldIntvl_us = micros();
@@ -174,6 +172,3 @@ void run_scheduled_functions()
     schedule_queue.for_each_rev_requeue(run_function);
     fence.store(false);
 }
-
-#endif // ESP8266
-

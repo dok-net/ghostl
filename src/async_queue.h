@@ -22,6 +22,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <task.h>
 #include <lfllist.h>
 
+#ifndef ALWAYS_INLINE_ATTR
+#if defined(__GNUC__)
+#define ALWAYS_INLINE_ATTR __attribute__((always_inline))
+#else
+#define ALWAYS_INLINE_ATTR
+#endif
+#endif
+
 namespace ghostl
 {
     template<typename T = void>
