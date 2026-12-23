@@ -1,8 +1,8 @@
 #pragma once
 /*
 ghostl.h - Implementation of a bare-bones, mostly no-op, C++ STL shell
-           that allows building some Arduino ESP32
-           libraries on Arduino AVR.
+           that allows building Arduino libraries on toolchains lacking
+           a full C++ standard library (such as AVR).
 Copyright (c) 2019 Dirk O. Kaar. All rights reserved.
 
 This library is free software; you can redistribute it and/or
@@ -23,18 +23,42 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __ghostl_h
 #define __ghostl_h
 
-#if defined(ARDUINO_ARCH_SAMD) || defined(ESP32)
-#include <atomic>
-#include <memory>
+#if !defined(GHOSTL_HAS_STD_LIBRARY) && !defined(GHOSTL_NO_STD_LIBRARY)
+#if defined(__has_include)
+#if __has_include(<atomic>) && __has_include(<memory>) && __has_include(<functional>)
+#define GHOSTL_HAS_STD_LIBRARY 1
+#endif
+#elif !defined(ARDUINO) || defined(ESP32)
+#define GHOSTL_HAS_STD_LIBRARY 1
+#endif
 #endif
 
-#if !defined(ESP32)
+#if !defined(GHOSTL_HAS_STD_ATOMIC) && !defined(GHOSTL_HAS_STD_LIBRARY)
+#if defined(__has_include)
+#if __has_include(<atomic>)
+#define GHOSTL_HAS_STD_ATOMIC 1
+#endif
+#elif defined(ARDUINO_ARCH_SAMD)
+#define GHOSTL_HAS_STD_ATOMIC 1
+#endif
+#endif
+
+#if defined(GHOSTL_HAS_STD_LIBRARY)
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <utility>
+#else
+
+#if defined(GHOSTL_HAS_STD_ATOMIC)
+#include <atomic>
+#endif
 
 using size_t = decltype(sizeof(char));
 
 namespace std
 {
-#if !defined(ARDUINO_ARCH_SAMD)
+#if !defined(GHOSTL_HAS_STD_ATOMIC)
     typedef enum memory_order {
         memory_order_relaxed,
         memory_order_acquire,
@@ -78,7 +102,7 @@ namespace std
     inline void atomic_thread_fence(std::memory_order order) noexcept {}
 
     template< typename T > T&& move(T& t) noexcept { return static_cast<T&&>(t); }
-#endif
+#endif // !defined(GHOSTL_HAS_STD_ATOMIC)
 
     template< typename T, size_t long N > struct array
     {
@@ -121,6 +145,6 @@ namespace std
     }
 }
 
-#endif // !defined(ESP32)
+#endif // defined(GHOSTL_HAS_STD_LIBRARY)
 
 #endif // __ghostl_h
